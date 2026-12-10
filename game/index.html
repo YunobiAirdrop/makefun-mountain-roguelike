@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Mountain Calls — ASCII Roguelike</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1420; color: #e8eef7;
+    font-family: ui-monospace, "DejaVu Sans Mono", Consolas, monospace; }
+  #app { height: 100vh; display: flex; flex-direction: column; padding: 10px 14px; gap: 6px; }
+  header { display: flex; align-items: baseline; gap: 18px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: 1px; color: #ffd75e; }
+  h1 .sub { color: #9fd8ff; font-size: 17px; }
+  .banner { display: none; background: #5c2e0e; color: #ffe1a8; border: 1px solid #ffb347;
+    padding: 5px 12px; font-size: 16px; font-weight: bold; text-align: center; }
+  .banner.show { display: block; }
+  main { flex: 1; display: flex; gap: 14px; min-height: 0; overflow: hidden; }
+  #mapwrap { flex: 0 0 632px; background: #101a2a; border: 2px solid #2c425f; padding: 8px 10px; overflow: hidden; }
+  #map { margin: 0; font-size: 23px; line-height: 1.0; letter-spacing: 1px; font-weight: bold; }
+  .g-player { color: #ffe600; background: #4a3d00; }
+  .g-rock { color: #7d8ea8; } .g-pine { color: #3fae5a; } .g-peak { color: #c9d6e8; }
+  .g-path { color: #d8c49a; } .g-ground { color: #33506e; } .g-cliff { color: #ff8c42; }
+  .g-water { color: #38b6ff; } .g-ice { color: #bfefff; } .g-oil { color: #c86bff; }
+  .g-dark { color: #8a7dff; } .g-snow { color: #eaf4ff; } .g-relic { color: #ffd75e; }
+  .g-curse { color: #ff5e7a; } .g-sign { color: #ffd75e; } .g-foe { color: #ff5e5e; }
+  .g-wraith { color: #e08cff; } .g-beast { color: #ff2222; background: #3d0000; }
+  .g-gear { color: #5effc3; } .g-food { color: #ffb347; } .g-exit { color: #0d1420; background: #ffd75e; }
+  #legend { font-size: 12.5px; color: #a9bcd4; margin-top: 6px; line-height: 1.35; }
+  #panel { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; min-width: 0; overflow: hidden; }
+  #panel .row { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+  #panel .big { font-size: 18px; }
+  #panel b { color: #ffd75e; }
+  .minimap { font-size: 19px; line-height: 1.15; letter-spacing: 6px; color: #9fd8ff; }
+  .mini-here { color: #0d1420; background: #ffe600; font-weight: bold; }
+  .hpbar { display: inline-block; width: 150px; height: 12px; background: #3a1620; border: 1px solid #7d8ea8; vertical-align: middle; }
+  .hpbar span { display: block; height: 100%; background: #51d88a; }
+  .box { background: #142136; border: 1px solid #2c425f; padding: 7px 10px; line-height: 1.35; }
+  .quest .clue { color: #9fd8ff; }
+  .quest .done { color: #51d88a; font-weight: bold; }
+  .gearwrap { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+  .gear.have { color: #51d88a; } .gear.missing { color: #ff9d5c; }
+  .gear span { color: #a9bcd4; }
+  .changed { border-color: #ffb347; color: #ffe1a8; }
+  .encounter { border: 2px solid #ff5e5e; background: #2a1420; }
+  .enc-title { font-size: 17px; font-weight: bold; color: #ffb3b3; }
+  .telegraph { color: #ffe1a8; margin: 3px 0 6px; }
+  .choice { display: block; width: 100%; text-align: left; margin: 2px 0; padding: 3px 9px;
+    background: #1c2b44; color: #e8eef7; border: 1px solid #46648c; font: inherit; font-size: 15px; cursor: pointer; }
+  .choice:hover { background: #27405f; }
+  .choice b { color: #ffe600; }
+  .enc-note { color: #a9bcd4; font-size: 13.5px; margin-top: 4px; }
+  .help { color: #c6d4e8; }
+  #log { background: #0a0f18; border: 1px solid #2c425f; padding: 5px 10px; font-size: 14.5px;
+    color: #c6d4e8; min-height: 62px; line-height: 1.3; }
+  footer { display: flex; justify-content: space-between; gap: 24px; font-size: 13.5px; color: #8fa5c0; }
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(5,8,14,.72);
+    align-items: center; justify-content: center; }
+  .overlay.show { display: flex; }
+  .endcard { background: #142136; border: 3px solid #ffd75e; padding: 26px 34px; max-width: 760px;
+    font-size: 19px; line-height: 1.5; text-align: center; }
+  .endtitle { font-size: 34px; font-weight: bold; color: #ffd75e; margin-bottom: 12px; }
+  .endkeys { margin-top: 14px; color: #9fd8ff; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>⛰ WHEN THE MOUNTAIN CALLS <span class="sub">— an ASCII roguelike: 9 seeded regions, one @, one quest</span></h1>
+  </header>
+  <div id="banner" class="banner"></div>
+  <main>
+    <div id="mapwrap">
+      <pre id="map" aria-label="ASCII map of the current region"></pre>
+      <div id="legend">@ you · 1-9 exits · T pine · ^ peak · : cliff (shove!) · o oil (burns) ·
+        = icefall · ~ ford · D dark · w/l/b/g/W/B foes · green = gear</div>
+    </div>
+    <div id="panel"></div>
+  </main>
+  <div id="log"></div>
+  <footer>
+    <span>Keyboard turns: WASD/arrows · 1-5 choices · E eat · R retry · N new seed</span>
+    <span>Credits: original ASCII art &amp; code by YunobiAirdrop — no external assets, no libraries.</span>
+  </footer>
+</div>
+<div id="overlay" class="overlay"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
